@@ -1,0 +1,20 @@
+﻿{
+  "id": "il.otzaria.attendance-clock",
+  "name": "שעון נוכחות",
+  "version": "1.0.2",
+  "description": "מערכת רישום נוכחות עבור מסגרות לימוד — כניסה/יציאה, היסטוריה, ייצוא ועוד",
+  "author": "lodbig",
+  "type": "webapp",
+  "category": "Utilities",
+  "stability": "beta",
+  "minAppVersion": "0.9.91",
+  "entrypoint": "index.html",
+  "permissions": [
+    "plugin.storage.read",
+    "plugin.storage.write",
+    "ui.feedback",
+    "notifications.send",
+    "notifications.system",
+    "events.subscribe:theme.changed"
+  ]
+}

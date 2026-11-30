@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>שעון נוכחות</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --color-primary:                   #6750A4;
+  --color-on-primary:                #FFFFFF;
+  --color-primary-container:         rgba(103,80,164,0.12);
+  --color-on-primary-container:      #6750A4;
+  --color-secondary:                 #625B71;
+  --color-on-secondary:              #FFFFFF;
+  --color-secondary-container:       rgba(98,91,113,0.12);
+  --color-on-secondary-container:    #625B71;
+  --color-surface:                   #FFFBFE;
+  --color-surface-variant:           #E7E0EC;
+  --color-on-surface:                #1C1B1F;
+  --color-on-surface-variant:        #49454F;
+  --color-surface-container:         #F3EDF7;
+  --color-surface-container-high:    #ECE6F0;
+  --color-surface-container-highest: #E6E0E9;
+  --color-error:                     #B3261E;
+  --color-error-container:           rgba(179,38,30,0.12);
+  --color-on-error:                  #FFFFFF;
+  --color-on-error-container:        #B3261E;
+  --color-outline:                   #79747E;
+  --color-outline-variant:           #CAC4D0;
+  --color-primary-subtle:            rgba(103,80,164,0.12);
+  --color-secondary-subtle:          rgba(98,91,113,0.12);
+  --font-main:      'Frank Ruhl Libre', 'David', serif;
+  --font-size-base: 18px;
+  --line-height:    1.5;
+  --radius-sm:   8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  28px;
+  --radius-pill: 999px;
+  --elevation-1: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15);
+  --elevation-2: 0 1px 2px rgba(0,0,0,.3), 0 2px 6px 2px rgba(0,0,0,.15);
+  --elevation-3: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
+}
+
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-main);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  direction: rtl;
+  display: flex;
+  flex-direction: column;
+}
+
+.md-icon { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.md-icon svg { display:block; }
+
+/* ══ NAV BAR ══ */
+.tab-bar {
+  display:flex; flex-shrink:0;
+  background:var(--color-surface-container);
+  border-top:1px solid var(--color-outline-variant);
+  z-index:20; padding:0 8px; order:1;
+}
+.tab-btn {
+  flex:1; padding:12px 4px 16px;
+  background:none; border:none;
+  font-family:var(--font-main); font-size:0.68em;
+  color:var(--color-on-surface-variant); cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  transition:color 0.2s;
+}
+.tab-btn .nav-pill {
+  display:flex; align-items:center; justify-content:center;
+  width:64px; height:32px; border-radius:var(--radius-pill);
+  transition:background 0.2s;
+}
+.tab-btn.active .nav-pill { background:var(--color-secondary-container); }
+.tab-btn.active { color:var(--color-on-surface); font-weight:700; }
+.tab-btn:hover:not(.active) .nav-pill { background:var(--color-secondary-subtle); }
+.tab-btn .md-icon svg { fill:var(--color-on-surface-variant); }
+.tab-btn.active .md-icon svg { fill:var(--color-on-secondary-container); }
+
+/* ══ LAYOUT ══ */
+.content { flex:1; overflow:hidden; display:flex; flex-direction:column; order:0; }
+.tab-panel { display:none; flex:1; overflow-y:auto; flex-direction:column; }
+.tab-panel.active { display:flex; }
+
+/* ══ MAIN ══ */
+#panel-main { padding:0; }
+.date-strip {
+  flex-shrink:0; padding:12px 16px 10px;
+  border-bottom:1px solid var(--color-outline-variant);
+  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+}
+.date-strip .ds-heb  { font-size:0.92em; font-weight:700; color:var(--color-primary); }
+.date-strip .ds-greg { font-size:0.72em; opacity:0.6; }
+.date-strip .ds-hol  { font-size:0.72em; color:var(--color-secondary); font-weight:700; }
+
+.clock-pills-wrap { flex-shrink:0; padding:12px 16px 0; display:flex; gap:8px; flex-wrap:wrap; }
+.clock-pill {
+  padding:6px 16px; border-radius:var(--radius-pill);
+  border:1px solid var(--color-outline);
+  background:none; font-family:var(--font-main); font-size:0.82em;
+  color:var(--color-on-surface-variant); cursor:pointer; white-space:nowrap;
+  transition:background 0.15s, border-color 0.15s, color 0.15s;
+}
+.clock-pill.selected {
+  background:var(--color-secondary-container); border-color:transparent;
+  color:var(--color-on-secondary-container); font-weight:700;
+}
+.clock-pill:hover:not(.selected) { background:var(--color-primary-subtle); border-color:var(--color-primary); }
+
+.clock-stage {
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:16px 24px 28px;
+}
+.stage-period {
+  font-size:0.72em; font-weight:600;
+  background:var(--color-secondary-container); color:var(--color-on-secondary-container);
+  border-radius:var(--radius-pill); padding:4px 16px; margin-bottom:8px;
+}
+.stage-total { font-size:0.88em; opacity:0.75; margin-bottom:28px; text-align:center; }
+.stage-total strong { color:var(--color-primary); font-size:1.15em; }
+
+.fab {
+  width:120px; height:120px; border-radius:var(--radius-xl);
+  border:none; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  font-family:var(--font-main); font-weight:700;
+  box-shadow:var(--elevation-3); transition:transform 0.12s, box-shadow 0.12s;
+  margin-bottom:24px;
+}
+.fab:active { transform:scale(0.95); box-shadow:var(--elevation-1); }
+.fab-label { font-size:0.8em; letter-spacing:0.02em; }
+.fab-in  { background:var(--color-primary-container); color:var(--color-on-primary-container); }
+.fab-out { background:var(--color-error-container);   color:var(--color-on-error-container); }
+.fab-in  .md-icon svg { fill:var(--color-on-primary-container); }
+.fab-out .md-icon svg { fill:var(--color-on-error-container); }
+
+.stage-status { text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; }
+.status-row   { display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.85em; }
+.sdot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.sdot-in  { background:var(--color-secondary); }
+.sdot-out { background:var(--color-outline); }
+.s-entry  { font-weight:700; color:var(--color-primary); }
+.s-elapsed { font-size:1.08em; font-weight:700; color:var(--color-primary); font-variant-numeric:tabular-nums; }
+.s-elabel  { font-size:0.75em; opacity:0.6; }
+
+.stage-chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px; }
+.chip-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:6px 16px; border-radius:var(--radius-pill);
+  border:1px solid var(--color-outline-variant);
+  background:var(--color-surface); font-family:var(--font-main); font-size:0.78em;
+  color:var(--color-on-surface); cursor:pointer; box-shadow:var(--elevation-1);
+  transition:background 0.15s, box-shadow 0.15s;
+}
+.chip-btn .md-icon svg { fill:var(--color-primary); }
+.chip-btn:hover { background:var(--color-primary-subtle); box-shadow:var(--elevation-2); }
+
+.last-box {
+  width:100%; margin-top:18px;
+  background:var(--color-surface-container); border-radius:var(--radius-lg); padding:12px 16px; font-size:0.8em;
+}
+.last-box .lb-title {
+  font-weight:700; color:var(--color-primary); margin-bottom:8px; font-size:0.9em;
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+.lb-day-total {
+  display:inline-flex; align-items:center; gap:4px;
+  background:var(--color-primary-container); color:var(--color-on-primary-container);
+  border-radius:var(--radius-pill); padding:2px 10px; font-size:0.85em; font-weight:700;
+}
+.lb-day-total .md-icon svg { fill:var(--color-on-primary-container); }
+.last-box .lb-row { display:flex; gap:14px; flex-wrap:wrap; opacity:0.88; }
+.last-box .lb-row span b { color:var(--color-primary); }
+.last-box .lb-note { margin-top:5px; opacity:0.7; font-style:italic; }
+.last-box .lb-actions { display:flex; gap:6px; margin-top:8px; }
+
+.no-clocks { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; opacity:0.55; padding:32px; font-size:0.88em; text-align:center; }
+.no-clocks .md-icon svg { fill:var(--color-on-surface-variant); }
+
+/* ══ HISTORY ══ */
+#panel-history { padding:12px 12px 24px; }
+.filter-bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; align-items:center; }
+.filter-bar select, .filter-bar input[type="date"] {
+  background:var(--color-surface); border:1px solid var(--color-outline);
+  border-radius:var(--radius-sm); padding:8px 10px;
+  font-family:var(--font-main); font-size:0.78em; color:var(--color-on-surface);
+  flex:1; min-width:88px;
+}
+.filter-bar select:focus, .filter-bar input:focus { outline:2px solid var(--color-primary); }
+.hist-actions { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.total-banner {
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--color-primary-container); color:var(--color-on-primary-container);
+  border-radius:var(--radius-sm); padding:8px 14px; margin-bottom:10px; font-size:0.78em;
+}
+.total-banner .tb-v { font-weight:700; }
+.tbl-wrap { overflow-x:auto; border-radius:var(--radius-md); }
+.htbl { width:100%; border-collapse:collapse; font-size:0.76em; }
+.htbl thead tr { background:var(--color-surface-container-highest); }
+.htbl th { padding:10px 9px; text-align:right; font-weight:700; color:var(--color-on-surface-variant); border-bottom:1px solid var(--color-outline-variant); white-space:nowrap; }
+.htbl td { padding:8px 9px; border-bottom:1px solid var(--color-outline-variant); vertical-align:middle; }
+.htbl tr:last-child td { border-bottom:none; }
+.htbl tr:hover td { background:var(--color-secondary-subtle); }
+.htbl tr.gift-row td { background:var(--color-primary-subtle); }
+.htbl tr.gift-row:hover td { background:color-mix(in srgb, var(--color-primary) 18%, transparent); }
+.htbl .act-cell { display:flex; gap:4px; white-space:nowrap; }
+.htbl .note-td { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:0.7; font-style:italic; }
+.empty-state { text-align:center; opacity:0.5; padding:40px 16px; font-size:0.88em; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.empty-state .md-icon svg { fill:var(--color-on-surface-variant); }
+
+/* ══ SETTINGS ══ */
+#panel-settings { padding:12px 12px 24px; }
+.sec-title { font-size:0.72em; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--color-primary); opacity:0.75; margin:16px 0 8px; }
+.clock-item { background:var(--color-surface-container); border-radius:var(--radius-md); padding:12px 14px; margin-bottom:8px; }
+.clock-item-top { display:flex; align-items:center; }
+.ci-info { flex:1; }
+.ci-name { font-weight:700; font-size:0.92em; }
+.ci-meta { font-size:0.72em; color:var(--color-on-surface-variant); margin-top:3px; }
+.ci-actions { display:flex; gap:6px; }
+.ci-reminder {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin-top:10px; padding-top:10px;
+  border-top:1px solid var(--color-outline-variant);
+  font-size:0.78em; color:var(--color-on-surface-variant);
+}
+.ci-reminder .md-icon svg { fill:var(--color-secondary); }
+.ci-rem-label { flex:1; }
+.ci-rem-time { font-weight:700; color:var(--color-primary); }
+.ci-rem-inputs { display:flex; gap:4px; align-items:center; }
+.ci-rem-inputs input {
+  width:44px; padding:4px 6px; text-align:center;
+  border:1px solid var(--color-outline); border-radius:var(--radius-sm);
+  font-family:var(--font-main); font-size:1em;
+  background:var(--color-surface); color:var(--color-on-surface);
+}
+.ci-rem-inputs input:focus { outline:none; border-color:var(--color-primary); border-width:2px; }
+.ci-rem-sep { opacity:0.5; }
+
+.reminder-box { background:var(--color-surface-container); border-radius:var(--radius-md); padding:16px; margin-bottom:8px; }
+.rem-title { font-weight:700; font-size:0.88em; margin-bottom:8px; color:var(--color-primary); display:flex; align-items:center; gap:6px; }
+.rem-title .md-icon svg { fill:var(--color-primary); }
+.rem-item{display:flex;align-items:flex-start;gap:10px;background:var(--color-surface);border:1px solid var(--color-outline-variant);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:8px}
+.rem-item-body{flex:1;min-width:0}
+.rem-item-title{font-size:0.84em;font-weight:700;color:var(--color-on-surface)}
+.rem-item-meta{font-size:0.72em;color:var(--color-on-surface-variant);margin-top:3px;line-height:1.45}
+.rem-item-status{font-size:0.68em;font-weight:700;border-radius:var(--radius-pill);padding:3px 9px;display:inline-flex;align-items:center;gap:4px;margin-top:6px}
+.rem-item-status.active{background:var(--color-primary-subtle);color:var(--color-primary)}
+.rem-item-status.fired{background:var(--color-secondary-subtle);color:var(--color-secondary)}
+.rem-item-status.cancelled{background:var(--color-error-container);color:var(--color-on-error-container)}
+
+/* ══ OVERLAY ══ */
+.ov-scrim { position:fixed; inset:0; background:rgba(0,0,0,0.32); opacity:0; pointer-events:none; transition:opacity 0.2s; z-index:100; }
+.ov-scrim.open { opacity:1; pointer-events:auto; }
+.ov-panel {
+  position:fixed; top:10px; bottom:12px; right:10px;
+  width:min(390px,calc(100vw - 20px));
+   background:var(--color-surface);
+  border-radius:var(--radius-xl); box-shadow:var(--elevation-3);
+  padding:24px 20px 20px; overflow-y:auto; z-index:101;
+  opacity:0; transform:translateX(28px); pointer-events:none;
+  transition:opacity 0.22s, transform 0.26s cubic-bezier(0.4,0,0.2,1);
+}
+.ov-panel.open { opacity:1; transform:translateX(0); pointer-events:auto; }
+.ov-title { font-size:1em; font-weight:700; color:var(--color-on-surface); margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+.ov-title .md-icon svg { fill:var(--color-primary); }
+.ov-title-text { flex:1; }
+.ov-close { background:none; border:none; cursor:pointer; padding:4px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:background 0.15s; }
+.ov-close:hover { background:var(--color-secondary-subtle); }
+.ov-close .md-icon svg { fill:var(--color-on-surface-variant); }
+
+/* Forms */
+.fg { margin-bottom:14px; }
+.fl { display:block; font-size:0.78em; font-weight:600; margin-bottom:6px; color:var(--color-on-surface-variant); }
+.fi, .fsel, .fta {
+  width:100%; background:var(--color-surface);
+  border:1.5px solid var(--color-outline); border-radius:var(--radius-sm);
+  padding:10px 12px; font-family:var(--font-main); font-size:0.88em; color:var(--color-on-surface);
+}
+.fi:focus,.fsel:focus,.fta:focus { outline:none; border-color:var(--color-primary); border-width:2px; }
+.fta { resize:vertical; min-height:72px; }
+.fr { display:flex; gap:10px; }
+.fr .fg { flex:1; min-width:0; }
+.radio-group { display:flex; flex-direction:column; gap:6px; }
+.radio-opt { display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--color-outline-variant); border-radius:var(--radius-sm); cursor:pointer; font-size:0.82em; transition:background 0.15s, border-color 0.15s; }
+.radio-opt input[type="radio"] { accent-color:var(--color-primary); cursor:pointer; flex-shrink:0; }
+.radio-opt:has(input:checked) { background:var(--color-primary-subtle); border-color:var(--color-primary); color:var(--color-primary); font-weight:700; }
+.radio-opt:hover:not(:has(input:checked)) { background:var(--color-secondary-subtle); }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 20px; border:none; border-radius:var(--radius-pill); font-family:var(--font-main); font-size:0.88em; font-weight:600; cursor:pointer; transition:opacity 0.15s, transform 0.1s, box-shadow 0.15s; white-space:nowrap; }
+.btn:active { transform:scale(0.97); }
+.btn-primary { background:var(--color-primary); color:var(--color-on-primary); box-shadow:var(--elevation-1); }
+.btn-primary .md-icon svg { fill:var(--color-on-primary); }
+.btn-primary:hover { box-shadow:var(--elevation-2); opacity:0.92; }
+.btn-secondary { background:var(--color-secondary-container); color:var(--color-on-secondary-container); }
+.btn-secondary .md-icon svg { fill:var(--color-on-secondary-container); }
+.btn-secondary:hover { opacity:0.88; }
+.btn-danger { background:transparent; color:var(--color-error); border:1px solid var(--color-error); }
+.btn-danger .md-icon svg { fill:var(--color-error); }
+.btn-danger:hover { background:var(--color-error-container); }
+.btn-ghost { background:none; color:var(--color-primary); padding:8px 14px; }
+.btn-ghost .md-icon svg { fill:var(--color-primary); }
+.btn-ghost:hover { background:var(--color-primary-subtle); }
+.btn-sm { padding:6px 14px; font-size:0.78em; }
+.btn-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.divider { border:none; border-top:1px solid var(--color-outline-variant); margin:14px 0; }
+
+.icon-btn { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; border:none; background:none; cursor:pointer; transition:background 0.15s; }
+.icon-btn:hover { background:var(--color-secondary-subtle); }
+.icon-btn .md-icon svg { fill:var(--color-on-surface-variant); }
+.icon-btn.danger:hover { background:rgba(179,38,30,0.08); }
+.icon-btn.danger .md-icon svg { fill:var(--color-error); }
+.icon-btn.primary .md-icon svg { fill:var(--color-primary); }
+.icon-btn.primary:hover { background:var(--color-primary-subtle); }
+
+.spinner { width:28px; height:28px; border:3px solid var(--color-outline-variant); border-top-color:var(--color-primary); border-radius:50%; animation:spin 0.7s linear infinite; margin:40px auto; }
+@keyframes spin { to { transform:rotate(360deg); } }
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+.fade-in { animation:fadeIn 0.18s ease-out; }
+body.dark-mode .clock-item, body.dark-mode .reminder-box { box-shadow:0 1px 4px rgba(0,0,0,0.35); }
+body.dark-mode .ov-panel { box-shadow:0 8px 28px rgba(0,0,0,0.5); }
+</style>
+</head>
+<body>
+
+<div class="content">
+  <div class="tab-panel active" id="panel-main">
+    <div class="date-strip" id="date-strip"></div>
+    <div class="clock-pills-wrap" id="clock-pills"></div>
+    <div class="clock-stage" id="clock-stage"><div class="spinner"></div></div>
+  </div>
+
+  <div class="tab-panel" id="panel-history">
+    <div class="filter-bar">
+      <select id="hf-clock" onchange="renderHistory()"><option value="">כל השעונים</option></select>
+      <input type="date" id="hf-from" onchange="renderHistory()" title="מתאריך" />
+      <input type="date" id="hf-to"   onchange="renderHistory()" title="עד תאריך" />
+    </div>
+    <div class="hist-actions" id="hist-actions"></div>
+    <div id="hist-banner"></div>
+    <div class="tbl-wrap" id="hist-tbl"></div>
+  </div>
+
+  <div class="tab-panel" id="panel-settings">
+    <div class="sec-title">שעונים</div>
+    <div id="settings-add-wrap" style="margin-bottom:12px;"></div>
+    <div id="clocks-list"></div>
+    <div class="sec-title">תזכורת כלל-מערכת</div>
+    <div class="reminder-box">
+      <div class="rem-title" id="rem-title-el"></div>
+      <p style="font-size:0.78em;color:var(--color-on-surface-variant);margin-bottom:12px;">שלח התראה למערכת ההפעלה אחרי הזמן שתבחר.</p>
+      <div class="fr" style="margin-bottom:10px;">
+        <div class="fg"><label class="fl">שעות</label><input id="rem-h" class="fi" type="number" min="0" max="12" value="1" /></div>
+        <div class="fg"><label class="fl">דקות</label><input id="rem-m" class="fi" type="number" min="0" max="59" step="5" value="30" /></div>
+      </div>
+      <div class="fg" style="margin-bottom:12px;"><label class="fl">כותרת</label><input id="rem-ti" class="fi" type="text" value="⏰ תזכורת סיום לימוד" /></div>
+    <div class="btn-row" id="rem-btn-row"></div>
+    <div id="rem-status" style="font-size:0.75em;margin-top:8px;color:var(--color-secondary);min-height:1.2em;"></div>
+      <div class="sec-title" style="margin:14px 0 8px;">תזכורות מתוזמנות</div>
+      <div id="reminders-list"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" id="tab-main"     onclick="switchTab('main')">
+    <span class="nav-pill"><span class="md-icon" data-icon="schedule"></span></span><span>רישום</span>
+  </button>
+  <button class="tab-btn" id="tab-history"  onclick="switchTab('history')">
+    <span class="nav-pill"><span class="md-icon" data-icon="listAlt"></span></span><span>היסטוריה</span>
+  </button>
+  <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">
+    <span class="nav-pill"><span class="md-icon" data-icon="settings"></span></span><span>הגדרות</span>
+  </button>
+</nav>
+
+<div class="ov-scrim" id="ov-scrim" onclick="closeOv()"></div>
+<div class="ov-panel" id="ov-panel"><div id="ov-body"></div></div>
+
+<script>
+// ── ICONS (inline SVG, 100% offline) ──────────────────────────
+const SVG = (() => {
+  const p = (d, s=20) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${s}" height="${s}"><path d="${d}"/></svg>`;
+  return {
+    schedule:  p('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z'),
+    listAlt:   p('M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 4H7v2h7V7zm3 4H7v2h10v-2zm-3 4H7v2h7v-2z'),
+    settings:  p('M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.22-.07.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .32.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z'),
+    play:      p('M8 5v14l11-7z'),
+    stop:      p('M6 6h12v12H6z'),
+    edit:      p('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'),
+    delete:    p('M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'),
+    note:      p('M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 14h-3v3h-2v-3H8v-2h3v-3h2v3h3v2zm-3-7V3.5L18.5 9H13z'),
+    gift:      p('M20 6h-2.18c.07-.43.18-.86.18-1.3C18 2.57 15.43 1 12.96 1c-1.6 0-3.14.88-3.95 2.28L12 6.44l2.99-3.16C15.42 2.46 16.16 2 16.96 2c1.51 0 2.04.85 2.04 1.7 0 .43-.16.8-.47 1.3H14l-2 2H6l-2-2H2l2 6.04V20c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-6l2-6.04V6zm-6 14H6v-6h8v6zm4-6v6h-2v-6h2z'),
+    download:  p('M5 20h14v-2H5v2zm14-11h-4V3H9v6H5l7 7 7-7z'),
+    upload:    p('M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z'),
+    add:       p('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
+    close:     p('M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'),
+    bell:      p('M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z'),
+    bellOff:   p('M20 18.69L7.84 6.14 5.27 3.49 4 4.76l2.8 2.8v.01c-.52.99-.8 2.16-.8 3.43v5l-2 2v1h13.73l2 2L21 19.69l-1-1zm-8 3.31c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-7.44V11c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68c-.46.1-.9.27-1.31.47L18 14.56z'),
+    alarm:     p('M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z'),
+    save:      p('M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z'),
+    clockBig:  p('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z', 48),
+  };
+})();
+
+// Inject into [data-icon] spans in static HTML (script runs at bottom of body, DOM ready)
+document.querySelectorAll('[data-icon]').forEach(el => {
+  el.innerHTML = SVG[el.dataset.icon] || '';
+});
+
+// Icon helper for JS-generated HTML
+const I = name => `<span class="md-icon">${SVG[name]||''}</span>`;
+
+// Render icon-bearing static UI sections
+function renderStaticUI(){
+  document.getElementById('hist-actions').innerHTML =
+    `<button class="btn btn-primary btn-sm"   onclick="openAddRecord()">${I('add')}רישום ידני</button>
+     <button class="btn btn-secondary btn-sm" onclick="openGiftDialog()">${I('gift')}שעות מתנה</button>
+     <button class="btn btn-ghost btn-sm"     onclick="exportCSV()">${I('download')}ייצוא CSV</button>
+     <button class="btn btn-ghost btn-sm"     onclick="importCSV()">${I('upload')}ייבוא CSV</button>`;
+  document.getElementById('settings-add-wrap').innerHTML =
+    `<button class="btn btn-primary btn-sm" onclick="openClockEditor()">${I('add')}הוסף שעון</button>`;
+  document.getElementById('rem-title-el').innerHTML = `${I('alarm')}תזכורת כלל-מערכת`;
+  document.getElementById('rem-btn-row').innerHTML =
+    `<button class="btn btn-primary btn-sm" onclick="scheduleRemNow()">${I('bell')}תזמן</button>
+     <button class="btn btn-ghost btn-sm"   onclick="cancelAllRem()">${I('bellOff')}בטל הכל</button>`;
+}
+
+// ── HEBREW HELPERS ──────────────────────────────────────────────
+const HV=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];
+function hNum(n){if(n===15)return'ט"ו';if(n===16)return'ט"ז';let r='',rem=n;for(const[v,c]of HV)while(rem>=v){r+=c;rem-=v;}return r.length===1?r+"'":r.slice(0,-1)+'"'+r.slice(-1);}
+function hYear(y){return hNum(y%1000);}
+const DAY_H=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const MON_H=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+// ── TIME UTILS ──────────────────────────────────────────────────
+const pad=n=>String(n).padStart(2,'0');
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());};
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const hm2min=s=>{if(!s)return 0;const[h,m]=s.split(':').map(Number);return h*60+m;};
+const min2hm=t=>{if(t<0)t=0;return Math.floor(t/60)+':'+pad(t%60);};
+function durLbl(m){const h=Math.floor(m/60),mm=m%60;if(!h)return mm+"ד'";if(!mm)return h+"ש'";return h+"ש' "+mm+"ד'";}
+function calcDur(a,b){const d=hm2min(b)-hm2min(a);return d>=0?d:d+1440;}
+const elapsed=ts=>min2hm(Math.floor((Date.now()-ts)/60000));
+
+// ── STATE ───────────────────────────────────────────────────────
+const S={
+  clocks:[],   // {id,name,dateDisplay,cycleType,customStart,customEnd,reminderH,reminderM}
+  records:[],
+  sessions:{},
+  reminders:[],
+  today:todayISO(),
+  heb:null,
+  selClock:null,
+};
+const RUNTIME_REMINDERS={timers:new Map()};
+
+// ── STORAGE ─────────────────────────────────────────────────────
+async function load(){
+  try{
+    const a=await Otzaria.call('storage.get',{key:'attn_clocks'});   if(a.success&&a.data)S.clocks=a.data;
+    const b=await Otzaria.call('storage.get',{key:'attn_records'});  if(b.success&&b.data)S.records=b.data;
+    const c=await Otzaria.call('storage.get',{key:'attn_sessions'}); if(c.success&&c.data)S.sessions=c.data;
+    const d=await Otzaria.call('storage.get',{key:'attn_reminders'}); if(d.success&&Array.isArray(d.data))S.reminders=d.data;
+  }catch(e){console.warn(e);}
+}
+const saveC=()=>Otzaria.call('storage.set',{key:'attn_clocks',   value:S.clocks});
+const saveR=()=>Otzaria.call('storage.set',{key:'attn_records',  value:S.records});
+const saveSS=()=>Otzaria.call('storage.set',{key:'attn_sessions',value:S.sessions});
+const saveRems=()=>Otzaria.call('storage.set',{key:'attn_reminders',value:S.reminders});
+
+// ── PERIOD HELPERS ──────────────────────────────────────────────
+function inPeriod(rec,clock){
+  if(!rec||!clock)return false;
+  if(clock.cycleType==='gregorian-month')return rec.date&&rec.date.startsWith(S.today.slice(0,7));
+  if(clock.cycleType==='hebrew-month'){
+    if(!S.heb)return rec.date&&rec.date.startsWith(S.today.slice(0,7));
+    return rec.hebrewYear===S.heb.year&&rec.hebrewMonth===S.heb.month;
+  }
+  if(clock.cycleType==='custom'){
+    const ss=clock.customStart||'',ee=clock.customEnd||'';
+    return(!ss||rec.date>=ss)&&(!ee||rec.date<=ee);
+  }
+  return true;
+}
+function periodTotal(cid){
+  const cl=S.clocks.find(c=>c.id===cid);
+  return S.records.filter(r=>r.clockId===cid&&inPeriod(r,cl)).reduce((s,r)=>s+(r.durationMin||0)+(r.giftMinutes||0),0);
+}
+function dayTotal(cid,date){
+  return S.records.filter(r=>r.clockId===cid&&r.date===date)
+    .reduce((s,r)=>s+(r.durationMin||0)+(r.giftMinutes||0),0);
+}
+function periodLabel(cl){
+  if(!cl)return'';
+  if(cl.cycleType==='gregorian-month'){const d=new Date(S.today+'T00:00:00');return MON_H[d.getMonth()]+' '+d.getFullYear();}
+  if(cl.cycleType==='hebrew-month')return S.heb?S.heb.monthName+' '+hYear(S.heb.year):'חודש נוכחי';
+  if(cl.cycleType==='custom'){
+    const s=cl.customStart||'?',e=cl.customEnd||'?';
+    return(s!='?'?s.split('-').reverse().join('/'):'?')+' – '+(e!='?'?e.split('-').reverse().join('/'):'?');
+  }
+  return'';
+}
+
+// ── CHECK IN / OUT ──────────────────────────────────────────────
+async function checkIn(cid){
+  if(S.sessions[cid])return;
+  S.sessions[cid]={entryTime:nowHM(),entryTimestamp:Date.now(),pendingNote:''};
+  await saveSS(); renderMain();
+  openReminderPopup(cid);
+}
+async function checkOut(cid){
+  const sess=S.sessions[cid];if(!sess)return;
+  const exit=nowHM(),dur=calcDur(sess.entryTime,exit);
+  const h=S.heb,d=new Date();
+  S.records.push({
+    id:uid('rec'),clockId:cid,type:'session',date:S.today,
+    hebrewYear:h?.year??null,hebrewMonth:h?.month??null,hebrewDay:h?.day??null,
+    hebrewMonthName:h?.monthName??null,hebrewDayStr:DAY_H[d.getDay()===6?6:d.getDay()],
+    entryTime:sess.entryTime,exitTime:exit,durationMin:dur,giftMinutes:0,notes:sess.pendingNote||''
+  });
+  delete S.sessions[cid];
+  await saveR();await saveSS();renderMain();
+}
+const uid=p=>p+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+
+// ── RENDER DATE STRIP ───────────────────────────────────────────
+function renderDateStrip(){
+  const d=new Date();
+  const day=DAY_H[d.getDay()===6?6:d.getDay()];
+  const greg=d.getDate()+' '+MON_H[d.getMonth()]+' '+d.getFullYear();
+  const h=S.heb;
+  const hdate=h?hNum(h.day)+' '+h.monthName+' '+hYear(h.year):'';
+  const holiday=h&&h.holidays&&h.holidays.length?h.holidays.map(x=>x.text).join(' · '):'';
+  document.getElementById('date-strip').innerHTML=`
+    <div><span class="ds-heb">יום ${day}${hdate?', '+hdate:''}</span></div>
+    <div style="text-align:left;display:flex;flex-direction:column;align-items:flex-end;gap:1px;">
+      <span class="ds-greg">${greg}</span>
+      ${holiday?`<span class="ds-hol">${esc(holiday)}</span>`:''}
+    </div>`;
+}
+
+// ── RENDER MAIN ─────────────────────────────────────────────────
+function renderMain(){
+  renderDateStrip();
+  const pillsEl=document.getElementById('clock-pills');
+  const stageEl=document.getElementById('clock-stage');
+
+  if(!S.clocks.length){
+    pillsEl.innerHTML='';
+    stageEl.innerHTML=`<div class="no-clocks">
+      <span class="md-icon">${SVG.clockBig}</span>
+      <div>אין שעונים מוגדרים עדיין.</div>
+      <button class="btn btn-primary btn-sm" style="margin-top:4px" onclick="switchTab('settings');openClockEditor()">
+        ${I('add')}הוסף שעון ראשון
+      </button>
+    </div>`;
+    renderRemindersList();return;
+  }
+
+  if(!S.selClock||!S.clocks.find(c=>c.id===S.selClock)) S.selClock=S.clocks[0].id;
+  pillsEl.innerHTML=S.clocks.map(c=>`
+    <button class="clock-pill${c.id===S.selClock?' selected':''}"
+      onclick="selClk('${c.id}')">${esc(c.name)}</button>`).join('');
+  renderStage();
+}
+function selClk(id){S.selClock=id;renderMain();}
+
+function renderStage(){
+  const stageEl=document.getElementById('clock-stage');
+  const cl=S.clocks.find(c=>c.id===S.selClock);if(!cl)return;
+  const sess=S.sessions[cl.id];
+  const tot=periodTotal(cl.id);
+  const pl=periodLabel(cl);
+  const todayDone=S.records.filter(r=>r.clockId===cl.id&&r.date===S.today&&r.type==='session'&&r.exitTime);
+  const last=todayDone[todayDone.length-1];
+  const todayTot=dayTotal(cl.id,S.today);
+
+  const fab=sess
+    ?`<button class="fab fab-out" onclick="checkOut('${cl.id}')">${I('stop')}<span class="fab-label">יציאה</span></button>`
+    :`<button class="fab fab-in"  onclick="checkIn('${cl.id}')">${I('play')}<span class="fab-label">כניסה</span></button>`;
+
+  const status=sess
+    ?`<div class="status-row"><span class="sdot sdot-in"></span><span>נכנס בשעה <span class="s-entry">${sess.entryTime}</span></span></div>
+      <div class="s-elabel">זמן שחלף</div>
+      <div class="s-elapsed" id="el-${cl.id}">${elapsed(sess.entryTimestamp)}</div>`
+    :`<div class="status-row"><span class="sdot sdot-out"></span><span style="opacity:.6">לא נרשמה כניסה</span></div>`;
+
+  const chips=sess
+    ?`<div class="stage-chips">
+        <button class="chip-btn" onclick="openSessionNote('${cl.id}')">${I('note')}הערה</button>
+        <button class="chip-btn" onclick="openReminderPopup('${cl.id}')">${I('alarm')}תזמן תזכורת</button>
+      </div>`
+    :`<div class="stage-chips">
+        <button class="chip-btn" onclick="openAddRecord()">${I('add')}רישום ידני</button>
+      </div>`;
+
+  // Last session + daily total badge
+  const lastBox=last?`
+    <div class="last-box fade-in">
+      <div class="lb-title">
+        רישום אחרון היום
+        <span class="lb-day-total">${I('alarm')}סה"כ היום: ${durLbl(todayTot)}</span>
+      </div>
+      <div class="lb-row">
+        <span>כניסה: <b>${last.entryTime}</b></span>
+        <span>יציאה: <b>${last.exitTime}</b></span>
+        <span>משך: <b>${durLbl(last.durationMin||0)}</b></span>
+        ${last.giftMinutes?`<span>מתנה: <b>${durLbl(last.giftMinutes)}</b></span>`:''}
+      </div>
+      ${last.notes?`<div class="lb-note">${I('note')} ${esc(last.notes)}</div>`:''}
+      <div class="lb-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openEditRec('${last.id}')">${I('edit')}עריכה</button>
+        <button class="btn btn-ghost btn-sm" onclick="openNoteRec('${last.id}')">${I('note')}הערה</button>
+      </div>
+    </div>`:'';
+
+  stageEl.innerHTML=`
+    ${pl?`<div class="stage-period">${esc(pl)}</div>`:''}
+    <div class="stage-total">סה"כ בתקופה: <strong>${min2hm(tot)}</strong> שעות</div>
+    ${fab}
+    <div class="stage-status">${status}</div>
+    ${chips}
+    ${lastBox}`;
+}
+
+setInterval(()=>{
+  for(const[cid,sess]of Object.entries(S.sessions)){
+    const el=document.getElementById('el-'+cid);
+    if(el)el.textContent=elapsed(sess.entryTimestamp);
+  }
+},12000);
+
+// ── REMINDERS ───────────────────────────────────────────────────
+async function showReminderToast(message, success){
+  try{
+    await Otzaria.call(success ? 'ui.showSuccess' : 'ui.showMessage',{message});
+  }catch(e){
+    console.warn(e);
+    try{alert(message);}catch(_e){}
+  }
+}
+
+function fmtReminderDate(iso){
+  const d=new Date(iso);
+  if(isNaN(d.getTime()))return iso;
+  return d.toLocaleDateString('he-IL',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+}
+
+function clearRuntimeReminder(reminderId){
+  const timerId=RUNTIME_REMINDERS.timers.get(reminderId);
+  if(timerId){
+    clearTimeout(timerId);
+    RUNTIME_REMINDERS.timers.delete(reminderId);
+  }
+}
+
+async function markReminderState(reminderId,status,extra){
+  const i=S.reminders.findIndex(r=>r.id===reminderId);
+  if(i<0)return;
+  S.reminders[i]={...S.reminders[i],status,...(extra||{})};
+  await saveRems();
+  renderSettings();
+  renderRemindersList();
+}
+
+async function fireReminder(reminderId){
+  const rem=S.reminders.find(r=>r.id===reminderId);
+  if(!rem||rem.status!=='scheduled')return;
+  clearRuntimeReminder(reminderId);
+  await markReminderState(reminderId,'fired',{firedAt:new Date().toISOString()});
+  await showReminderToast(`${rem.title} — הגיע הזמן`,true);
+  const st=document.getElementById('rem-status');
+  if(st)st.textContent=`✅ הופעלה תזכורת: ${rem.title}`;
+}
+
+function armLocalReminder(rem){
+  if(!rem||rem.status!=='scheduled'||!rem.scheduledTime)return;
+  clearRuntimeReminder(rem.id);
+  const ms=new Date(rem.scheduledTime).getTime()-Date.now();
+  if(ms<=0){
+    fireReminder(rem.id);
+    return;
+  }
+  const timerId=setTimeout(()=>{fireReminder(rem.id);},ms);
+  RUNTIME_REMINDERS.timers.set(rem.id,timerId);
+}
+
+function rearmAllReminders(){
+  for(const id of RUNTIME_REMINDERS.timers.keys())clearRuntimeReminder(id);
+  S.reminders.filter(r=>r.status==='scheduled').forEach(armLocalReminder);
+}
+
+async function tryScheduleSystemReminder(title,body,at){
+  try{
+    const perm=await Otzaria.call('notifications.checkPermissions');
+    let granted=!!perm?.data?.granted;
+    if(!granted){
+      const req=await Otzaria.call('notifications.requestPermissions');
+      granted=!!req?.data?.granted;
+    }
+    if(!granted)return {scheduled:false,reason:'permission-denied'};
+    const res=await Otzaria.call('notifications.scheduleSystem',{
+      title,body,scheduledTime:at.toISOString()
+    });
+    return {scheduled:true,id:res?.data?.id??null};
+  }catch(e){
+    console.warn('system reminder unavailable',e);
+    return {scheduled:false,reason:'api-unavailable'};
+  }
+}
+
+async function _schedRem(h,m,title,clockId){
+  const ms=(h*60+m)*60000;if(ms<=0){alert('נא להזין זמן גדול מאפס');return;}
+  const at=new Date(Date.now()+ms);
+  const hhmm=`${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  const reminderId=uid('rem');
+  const reminder={id:reminderId,title,scheduledTime:at.toISOString(),createdAt:new Date().toISOString(),status:'scheduled',clockId:clockId||null,systemId:null,firedAt:null,cancelledAt:null};
+  const systemRes=await tryScheduleSystemReminder(title,`הגיע הזמן לסיים — ${hhmm}`,at);
+  reminder.systemId=systemRes.scheduled?systemRes.id:null;
+  S.reminders.unshift(reminder);
+  await saveRems();
+  armLocalReminder(reminder);
+  const st=document.getElementById('rem-status');
+  if(st){
+    st.textContent=systemRes.scheduled
+      ? `✅ תוזמנה תזכורת פנימית + מערכת לשעה ${hhmm}`
+      : `✅ תוזמנה תזכורת פנימית לשעה ${hhmm} (ללא התראת מערכת)`;
+  }
+  renderSettings();
+  renderRemindersList();
+  await showReminderToast(
+    systemRes.scheduled
+      ? `תוזמנה תזכורת לשעה ${hhmm}`
+      : `תוזמנה תזכורת פנימית לשעה ${hhmm}`,
+    true
+  );
+  return reminderId;
+}
+function scheduleRemNow(){
+  _schedRem(
+    parseInt(document.getElementById('rem-h').value||'1',10),
+    parseInt(document.getElementById('rem-m').value||'30',10),
+    document.getElementById('rem-ti').value||'⏰ תזכורת',
+    null
+  );
+}
+async function cancelAllRem(){
+  const active=S.reminders.filter(r=>r.status==='scheduled');
+  for(const rem of active)await cancelReminder(rem.id,false);
+  const st=document.getElementById('rem-status');if(st)st.textContent='🔕 התזכורות בוטלו';
+  await showReminderToast('התזכורות בוטלו',false);
+}
+
+async function cancelReminder(reminderId,notifyUser=true){
+  const rem=S.reminders.find(r=>r.id===reminderId);
+  if(!rem||rem.status!=='scheduled')return;
+  clearRuntimeReminder(reminderId);
+  if(rem.systemId!=null){
+    try{await Otzaria.call('notifications.cancel',{id:rem.systemId});}catch(e){console.warn(e);}
+  }
+  await markReminderState(reminderId,'cancelled',{cancelledAt:new Date().toISOString()});
+  if(notifyUser)await showReminderToast('התזכורת בוטלה',false);
+}
+
+// Per-clock reminder popup — pre-fills with this clock's saved default
+function openReminderPopup(cid){
+  const cl=S.clocks.find(c=>c.id===cid);
+  const defH=cl?.reminderH??1, defM=cl?.reminderM??30;
+  openOv(`
+    <div class="ov-title">
+      ${I('alarm')}<span class="ov-title-text">תזמן תזכורת</span>
+      <button class="ov-close" onclick="closeOv()">${I('close')}</button>
+    </div>
+    <p style="font-size:.82em;color:var(--color-on-surface-variant);margin-bottom:14px;">
+      ${cl?`עבור שעון: <strong>${esc(cl.name)}</strong>` : 'תזמן התראה שתשלח אחרי הזמן שתבחר.'}
+    </p>
+    <div class="fr">
+      <div class="fg"><label class="fl">שעות</label><input id="qr-h" class="fi" type="number" min="0" max="12" value="${defH}"></div>
+      <div class="fg"><label class="fl">דקות</label><input id="qr-m" class="fi" type="number" min="0" max="59" step="5" value="${defM}"></div>
+    </div>
+    <div class="fg"><label class="fl">כותרת</label><input id="qr-t" class="fi" type="text" value="⏰ תזכורת${cl?' — '+esc(cl.name):''}"></div>
+    <input type="hidden" id="qr-cid" value="${cid||''}">
+    <div class="fg" style="margin-top:2px;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.82em;cursor:pointer;">
+        <input type="checkbox" id="qr-save" style="accent-color:var(--color-primary);">
+        שמור כברירת מחדל לשעון זה
+      </label>
+    </div>
+    <div class="divider"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveQuickRem()">${I('bell')}תזמן</button>
+      <button class="btn btn-ghost"   onclick="closeOv()">דלג</button>
+    </div>`);
+}
+async function saveQuickRem(){
+  const h=parseInt(document.getElementById('qr-h')?.value||'1',10);
+  const m=parseInt(document.getElementById('qr-m')?.value||'30',10);
+  const t=document.getElementById('qr-t')?.value||'⏰ תזכורת';
+  const cid=document.getElementById('qr-cid')?.value||'';
+  const saveDefault=document.getElementById('qr-save')?.checked;
+  if(cid&&saveDefault){
+    const i=S.clocks.findIndex(c=>c.id===cid);
+    if(i>=0){S.clocks[i]={...S.clocks[i],reminderH:h,reminderM:m};await saveC();}
+  }
+  closeOv();await _schedRem(h,m,t,cid||null);
+}
+
+// ── RENDER HISTORY ──────────────────────────────────────────────
+function renderHistory(){
+  const sel=document.getElementById('hf-clock');
+  if(sel){
+    const cur=sel.value;
+    sel.innerHTML='<option value="">כל השעונים</option>'+S.clocks.map(c=>`<option value="${c.id}"${c.id===cur?' selected':''}>${esc(c.name)}</option>`).join('');
+    sel.value=cur;
+  }
+  const fc=document.getElementById('hf-clock')?.value||'';
+  const ff=document.getElementById('hf-from')?.value||'';
+  const ft=document.getElementById('hf-to')?.value||'';
+  let recs=[...S.records].sort((a,b)=>((b.date||'')+(b.entryTime||'')).localeCompare((a.date||'')+(a.entryTime||'')));
+  if(fc)recs=recs.filter(r=>r.clockId===fc);
+  if(ff)recs=recs.filter(r=>r.date>=ff);
+  if(ft)recs=recs.filter(r=>r.date<=ft);
+  const tot=recs.reduce((s,r)=>s+(r.durationMin||0)+(r.giftMinutes||0),0);
+  const bannerEl=document.getElementById('hist-banner');
+  if(bannerEl)bannerEl.innerHTML=recs.length?`
+    <div class="total-banner"><span>${recs.length} רישומים</span><span class="tb-v">סה"כ: ${min2hm(tot)} שעות</span></div>`:'';
+  const tblEl=document.getElementById('hist-tbl');if(!tblEl)return;
+  if(!recs.length){tblEl.innerHTML=`<div class="empty-state"><span class="md-icon">${SVG.listAlt}</span>אין רישומים בסינון הנבחר.</div>`;return;}
+  const rows=recs.map(r=>{
+    const cl=S.clocks.find(c=>c.id===r.clockId);
+    const cName=cl?cl.name:r.clockId;
+    const greg=r.date?r.date.split('-').reverse().join('/'):'';
+    const hd=(r.hebrewDay&&r.hebrewMonthName)?hNum(r.hebrewDay)+' '+r.hebrewMonthName+(r.hebrewYear?' '+hYear(r.hebrewYear):''):'';
+    if(r.type==='gift'){
+      return `<tr class="gift-row fade-in">
+        <td>${I('gift')} ${greg}</td><td>${hd||'—'}</td><td>${esc(cName)}</td>
+        <td>—</td><td>—</td>
+        <td colspan="2" style="font-weight:700;color:var(--color-primary)">${durLbl(r.giftMinutes||0)}</td>
+        <td class="note-td" title="${esc(r.notes||'')}">${esc(r.notes||'—')}</td>
+        <td><div class="act-cell">
+          <button class="icon-btn primary" onclick="openEditRec('${r.id}')" title="עריכה">${I('edit')}</button>
+          <button class="icon-btn danger"  onclick="delRec('${r.id}')"     title="מחיקה">${I('delete')}</button>
+        </div></td></tr>`;
+    }
+    const giftStr=r.giftMinutes?` <span style="color:var(--color-primary);font-size:.85em">+${durLbl(r.giftMinutes)}</span>`:'';
+    const totRec=(r.durationMin||0)+(r.giftMinutes||0);
+    return `<tr class="fade-in">
+      <td>${greg}</td><td>${hd||'—'}</td><td>${esc(cName)}</td>
+      <td>${r.entryTime||'—'}</td><td>${r.exitTime||'—'}</td>
+      <td>${r.exitTime?durLbl(r.durationMin||0):'—'}${giftStr}</td>
+      <td><strong>${r.exitTime?durLbl(totRec):'—'}</strong></td>
+      <td class="note-td" title="${esc(r.notes||'')}">${esc(r.notes||'—')}</td>
+      <td><div class="act-cell">
+        <button class="icon-btn primary" onclick="openEditRec('${r.id}')" title="עריכה">${I('edit')}</button>
+        <button class="icon-btn primary" onclick="openNoteRec('${r.id}')" title="הערה">${I('note')}</button>
+        <button class="icon-btn danger"  onclick="delRec('${r.id}')"     title="מחיקה">${I('delete')}</button>
+      </div></td></tr>`;
+  }).join('');
+  tblEl.innerHTML=`<table class="htbl">
+    <thead><tr><th>תאריך</th><th>ת׳ עברי</th><th>שעון</th><th>כניסה</th><th>יציאה</th><th>משך</th><th>סה"כ</th><th>הערה</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+// ── RENDER SETTINGS ─────────────────────────────────────────────
+function renderRemindersList(){
+  const el=document.getElementById('reminders-list');if(!el)return;
+  const items=[...S.reminders].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  if(!items.length){
+    el.innerHTML=`<div class="empty-state" style="padding:18px 12px;font-size:0.8em;"><span class="md-icon">${SVG.alarm}</span>אין תזכורות שמורות.</div>`;
+    return;
+  }
+  el.innerHTML=items.map(r=>{
+    const cl=r.clockId?S.clocks.find(c=>c.id===r.clockId):null;
+    const statusClass=r.status==='scheduled'?'active':r.status==='fired'?'fired':'cancelled';
+    const statusText=r.status==='scheduled'?'מתוזמנת':r.status==='fired'?'הופעלה':'בוטלה';
+    const source=cl?`שעון: ${esc(cl.name)}`:'תזכורת כללית';
+    const sysText=r.systemId!=null?'פנימית + מערכת':'פנימית';
+    const whenText=r.status==='cancelled'&&r.cancelledAt?`בוטלה: ${fmtReminderDate(r.cancelledAt)}`:
+      r.status==='fired'&&r.firedAt?`הופעלה: ${fmtReminderDate(r.firedAt)}`:
+      `מתוזמנת ל: ${fmtReminderDate(r.scheduledTime)}`;
+    return `<div class="rem-item">
+      <div class="rem-item-body">
+        <div class="rem-item-title">${esc(r.title)}</div>
+        <div class="rem-item-meta">${source} · ${sysText}<br>${whenText}</div>
+        <span class="rem-item-status ${statusClass}">${statusText}</span>
+      </div>
+      ${r.status==='scheduled'
+        ? `<button class="icon-btn danger" onclick="cancelReminder('${r.id}')" title="בטל">${I('delete')}</button>`
+        : ''}
+    </div>`;
+  }).join('');
+  renderRemindersList();
+}
+
+function renderSettings(){
+  const el=document.getElementById('clocks-list');if(!el)return;
+  if(!S.clocks.length){
+    el.innerHTML=`<div class="empty-state"><span class="md-icon">${SVG.schedule}</span>לא הוגדרו שעונים.</div>`;
+    return;
+  }
+  const CY={'gregorian-month':'חודש לועזי','hebrew-month':'חודש עברי','custom':'תקופה מוגדרת'};
+  el.innerHTML=S.clocks.map(c=>{
+    const rH=c.reminderH??1, rM=c.reminderM??30;
+    const rLbl=durLbl(rH*60+rM);
+    return `<div class="clock-item">
+      <div class="clock-item-top">
+        <div class="ci-info">
+          <div class="ci-name">${esc(c.name)}</div>
+          <div class="ci-meta">ת׳ ${c.dateDisplay==='hebrew'?'עברי':'לועזי'} · ${CY[c.cycleType]||c.cycleType}${c.cycleType==='custom'?` (${c.customStart||'?'} – ${c.customEnd||'?'})`:''}
+          </div>
+        </div>
+        <div class="ci-actions">
+          <button class="icon-btn primary" onclick="openClockEditor('${c.id}')" title="עריכה">${I('edit')}</button>
+          <button class="icon-btn danger"  onclick="delClock('${c.id}')"       title="מחיקה">${I('delete')}</button>
+        </div>
+      </div>
+      <div class="ci-reminder">
+        ${I('alarm')}
+        <span class="ci-rem-label">תזכורת ברירת מחדל: <span class="ci-rem-time">${rLbl}</span></span>
+        <div class="ci-rem-inputs">
+          <input id="cr-h-${c.id}" type="number" min="0" max="12" value="${rH}" title="שעות" placeholder="ש׳">
+          <span class="ci-rem-sep">:</span>
+          <input id="cr-m-${c.id}" type="number" min="0" max="59" step="5" value="${rM}" title="דקות" placeholder="ד׳">
+          <button class="icon-btn primary" onclick="saveClockRem('${c.id}')" title="שמור">${I('save')}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  renderRemindersList();
+}
+
+async function saveClockRem(cid){
+  const h=parseInt(document.getElementById('cr-h-'+cid)?.value||'1',10);
+  const m=parseInt(document.getElementById('cr-m-'+cid)?.value||'30',10);
+  const i=S.clocks.findIndex(c=>c.id===cid);if(i<0)return;
+  S.clocks[i]={...S.clocks[i],reminderH:h,reminderM:m};
+  await saveC();renderSettings();
+  await Otzaria.call('notifications.showInApp',{message:'✅ ברירת מחדל נשמרה',type:'success'});
+}
+
+// ── CLOCK EDITOR ────────────────────────────────────────────────
+function openClockEditor(cid){
+  const cl=cid?S.clocks.find(c=>c.id===cid):null;
+  openOv(`
+    <div class="ov-title">${I(cl?'edit':'add')}<span class="ov-title-text">${cl?'עריכת שעון':'הוסף שעון'}</span><button class="ov-close" onclick="closeOv()">${I('close')}</button></div>
+    <div class="fg"><label class="fl">שם המסגרת</label><input id="fe-n" class="fi" type="text" placeholder="בוקר, ערב…" value="${esc(cl?.name||'')}"></div>
+    <div class="fg"><label class="fl">תצוגת תאריך</label>
+      <div class="radio-group">
+        <label class="radio-opt"><input type="radio" name="fed" value="hebrew"    ${(!cl||cl.dateDisplay!=='gregorian')?'checked':''}>עברי</label>
+        <label class="radio-opt"><input type="radio" name="fed" value="gregorian" ${cl?.dateDisplay==='gregorian'?'checked':''}>לועזי</label>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">מחזוריות</label>
+      <div class="radio-group">
+        <label class="radio-opt"><input type="radio" name="fec" value="gregorian-month" onchange="togCR()" ${(!cl||cl.cycleType==='gregorian-month')?'checked':''}>חודש לועזי</label>
+        <label class="radio-opt"><input type="radio" name="fec" value="hebrew-month"    onchange="togCR()" ${cl?.cycleType==='hebrew-month'?'checked':''}>חודש עברי</label>
+        <label class="radio-opt"><input type="radio" name="fec" value="custom"          onchange="togCR()" ${cl?.cycleType==='custom'?'checked':''}>תקופה מוגדרת</label>
+      </div>
+    </div>
+    <div id="cr-range" style="${cl?.cycleType==='custom'?'':'display:none'}">
+      <div class="fr">
+        <div class="fg"><label class="fl">מתאריך</label><input id="fe-s" class="fi" type="date" value="${cl?.customStart||''}"></div>
+        <div class="fg"><label class="fl">עד תאריך</label><input id="fe-e" class="fi" type="date" value="${cl?.customEnd||''}"></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveClock('${cid||''}')">שמור</button>
+      <button class="btn btn-ghost"   onclick="closeOv()">ביטול</button>
+    </div>`);
+}
+function togCR(){const is=document.querySelector('input[name="fec"]:checked')?.value==='custom';document.getElementById('cr-range').style.display=is?'':'none';}
+async function saveClock(cid){
+  const name=document.getElementById('fe-n')?.value.trim();if(!name){alert('נא להזין שם');return;}
+  const dd=document.querySelector('input[name="fed"]:checked')?.value||'hebrew';
+  const ct=document.querySelector('input[name="fec"]:checked')?.value||'gregorian-month';
+  const cs=document.getElementById('fe-s')?.value||'';
+  const ce=document.getElementById('fe-e')?.value||'';
+  if(cid){const i=S.clocks.findIndex(c=>c.id===cid);if(i>=0)S.clocks[i]={...S.clocks[i],name,dateDisplay:dd,cycleType:ct,customStart:cs,customEnd:ce};}
+  else S.clocks.push({id:uid('clk'),name,dateDisplay:dd,cycleType:ct,customStart:cs,customEnd:ce,reminderH:1,reminderM:30});
+  await saveC();closeOv();renderSettings();renderMain();
+  await Otzaria.call('notifications.showInApp',{message:'✅ השעון נשמר',type:'success'});
+}
+async function delClock(id){
+  const ok=await Otzaria.call('ui.showConfirm',{title:'מחיקת שעון',content:'האם למחוק שעון זה?'});
+  if(!ok.data?.confirmed)return;
+  S.clocks=S.clocks.filter(c=>c.id!==id);
+  if(S.selClock===id)S.selClock=null;
+  await saveC();renderSettings();renderMain();
+}
+
+// ── RECORD EDITOR ───────────────────────────────────────────────
+function openEditRec(rid){
+  const r=S.records.find(x=>x.id===rid);if(!r)return;
+  const opts=S.clocks.map(c=>`<option value="${c.id}"${c.id===r.clockId?' selected':''}>${esc(c.name)}</option>`).join('');
+  if(r.type==='gift'){
+    openOv(`
+      <div class="ov-title">${I('gift')}<span class="ov-title-text">עריכת שעות מתנה</span><button class="ov-close" onclick="closeOv()">${I('close')}</button></div>
+      <input type="hidden" id="er-id" value="${r.id}">
+      <div class="fg"><label class="fl">שעון</label><select id="er-c" class="fsel">${opts}</select></div>
+      <div class="fg"><label class="fl">תאריך</label><input id="er-d" class="fi" type="date" value="${r.date||''}"></div>
+      <div class="fr">
+        <div class="fg"><label class="fl">שעות</label><input id="er-gh" class="fi" type="number" min="0" value="${Math.floor((r.giftMinutes||0)/60)}"></div>
+        <div class="fg"><label class="fl">דקות</label><input id="er-gm" class="fi" type="number" min="0" max="59" step="5" value="${(r.giftMinutes||0)%60}"></div>
+      </div>
+      <div class="fg"><label class="fl">הערה</label><textarea id="er-no" class="fta">${esc(r.notes||'')}</textarea></div>
+      <div class="divider"></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="saveEditRec()">שמור</button><button class="btn btn-ghost" onclick="closeOv()">ביטול</button></div>`);
+    return;
+  }
+  openOv(`
+    <div class="ov-title">${I('edit')}<span class="ov-title-text">עריכת רישום</span><button class="ov-close" onclick="closeOv()">${I('close')}</button></div>
+    <input type="hidden" id="er-id" value="${r.id}">
+    <div class="fg"><label class="fl">שעון</label><select id="er-c" class="fsel">${opts}</select></div>
+    <div class="fg"><label class="fl">תאריך</label><input id="er-d" class="fi" type="date" value="${r.date||''}"></div>
+    <div class="fr">
+      <div class="fg"><label class="fl">כניסה</label><input id="er-en" class="fi" type="time" value="${r.entryTime||''}"></div>
+      <div class="fg"><label class="fl">יציאה</label><input id="er-ex" class="fi" type="time" value="${r.exitTime||''}"></div>
+    </div>
+    <div class="fg"><label class="fl">שעות מתנה</label></div>
+    <div class="fr">
+      <div class="fg"><label class="fl">שעות</label><input id="er-gh" class="fi" type="number" min="0" value="${Math.floor((r.giftMinutes||0)/60)}"></div>
+      <div class="fg"><label class="fl">דקות</label><input id="er-gm" class="fi" type="number" min="0" max="59" step="5" value="${(r.giftMinutes||0)%60}"></div>
+    </div>
+    <div class="fg"><label class="fl">הערה</label><textarea id="er-no" class="fta">${esc(r.notes||'')}</textarea></div>
+    <div class="divider"></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="saveEditRec()">שמור</button><button class="btn btn-ghost" onclick="closeOv()">ביטול</button></div>`);
+}
+async function saveEditRec(){
+  const id=document.getElementById('er-id')?.value;
+  const cid=document.getElementById('er-c')?.value;
+  const d=document.getElementById('er-d')?.value||'';
+  const en=document.getElementById('er-en')?.value||'';
+  const ex=document.getElementById('er-ex')?.value||'';
+  const gh=parseInt(document.getElementById('er-gh')?.value||'0',10);
+  const gm=parseInt(document.getElementById('er-gm')?.value||'0',10);
+  const no=document.getElementById('er-no')?.value||'';
+  const gift=gh*60+gm;
+  const idx=S.records.findIndex(r=>r.id===id);if(idx<0)return;
+  const r=S.records[idx];
+  if(r.type==='gift'){S.records[idx]={...r,clockId:cid,date:d,giftMinutes:gift,notes:no};}
+  else{const dur=(en&&ex)?calcDur(en,ex):0;S.records[idx]={...r,clockId:cid,date:d,entryTime:en,exitTime:ex,durationMin:dur,giftMinutes:gift,notes:no};}
+  await saveR();closeOv();renderHistory();renderMain();
+  await Otzaria.call('notifications.showInApp',{message:'✅ עודכן',type:'success'});
+}
+async function delRec(id){
+  const ok=await Otzaria.call('ui.showConfirm',{title:'מחיקת רישום',content:'האם למחוק?'});
+  if(!ok.data?.confirmed)return;
+  S.records=S.records.filter(r=>r.id!==id);
+  await saveR();renderHistory();renderMain();
+}
+
+// ── ADD MANUAL RECORD ───────────────────────────────────────────
+function openAddRecord(){
+  const opts=S.clocks.map(c=>`<option value="${c.id}"${c.id===S.selClock?' selected':''}>${esc(c.name)}</option>`).join('');
+  openOv(`
+    <div class="ov-title">${I('add')}<span class="ov-title-text">רישום ידני</span><button class="ov-close" onclick="closeOv()">${I('close')}</button></div>
+    <div class="fg"><label class="fl">שעון</label><select id="ar-c" class="fsel">${opts}</select></div>
+    <div class="fg"><label class="fl">תאריך</label><input id="ar-d" class="fi" type="date" value="${S.today}"></div>
+    <div class="fr">
+      <div class="fg"><label class="fl">כניסה</label><input id="ar-en" class="fi" type="time"></div>
+      <div class="fg"><label class="fl">יציאה</label><input id="ar-ex" class="fi" type="time"></div>
+    </div>
+    <div class="fg"><label class="fl">הערה</label><textarea id="ar-no" class="fta"></textarea></div>
+    <div class="divider"></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="saveAddRec()">הוסף</button><button class="btn btn-ghost" onclick="closeOv()">ביטול</button></div>`);
+}
+async function saveAddRec(){
+  const cid=document.getElementById('ar-c')?.value;if(!cid)return;
+  const d=document.getElementById('ar-d')?.value||S.today;
+  const en=document.getElementById('ar-en')?.value||'';
+  const ex=document.getElementById('ar-ex')?.value||'';
+  const no=document.getElementById('ar-no')?.value||'';
+  const dur=(en&&ex)?calcDur(en,ex):0;
+  const dobj=new Date(d+'T00:00:00');
+  S.records.push({id:uid('rec'),clockId:cid,type:'session',date:d,
+    hebrewYear:null,hebrewMonth:null,hebrewDay:null,hebrewMonthName:null,
+    hebrewDayStr:DAY_H[dobj.getDay()===6?6:dobj.getDay()],
+    entryTime:en,exitTime:ex,durationMin:dur,giftMinutes:0,notes:no});
+  await saveR();closeOv();renderHistory();renderMain();
+  await Otzaria.call('notifications.showInApp',{message:'✅ נוסף',type:'success'});
+}
+
+// ── GIFT HOURS ──────────────────────────────────────────────────
+function openGiftDialog(){
+  const opts=S.clocks.map(c=>`<option value="${c.id}"${c.id===S.selClock?' selected':''}>${esc(c.name)}</option>`).join('');
+  openOv(`
+    <div class="ov-title">${I('gift')}<span class="ov-title-text">שעות מתנה</span><button class="ov-close" onclick="closeOv()">${I('close')}</button></div>
+    <p style="font-size:.8em;color:var(--color-on-surface-variant);margin-bottom:14px;">שעות מתנה נספרות בסיכום כאילו נלמדו בפועל — למשל עבודה עצמאית, בחינה, ימי שדה.</p>
+    <div class="fg"><label class="fl">שעון</label><select id="gh-c" class="fsel">${opts}</select></div>
+    <div class="fg"><label class="fl">תאריך</label><input id="gh-d" class="fi" type="date" value="${S.today}"></div>
+    <div class="fr">
+      <div class="fg"><label class="fl">שעות</label><input id="gh-h" class="fi" type="number" min="0" max="24" value="1"></div>
+      <div class="fg"><label class="fl">דקות</label><input id="gh-m" class="fi" type="number" min="0" max="59" step="5" value="0"></div>
+    </div>
+    <div class="fg"><label class="fl">הערה</label><textarea id="gh-no" class="fta" placeholder="למשל: עבודה עצמאית…"></textarea></div>
+    <div class="divider"></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="saveGift()">הוסף</button><button class="btn btn-ghost" onclick="closeOv()">ביטול</button></div>`);
+}
+async function saveGift(){
+  const cid=document.getElementById('gh-c')?.value;
+  const d=document.getElementById('gh-d')?.value||S.today;
+  const h=parseInt(document.getElementById('gh-h')?.value||'0',10);
+  const m=parseInt(document.getElementById('gh-m')?.value||'0',10);
+  const no=document.getElementById('gh-no')?.value||'';
+  const tot=h*60+m;if(!cid||tot<=0){alert('נא להזין כמות');return;}
+  const dobj=new Date(d+'T00:00:00');
+  S.records.push({id:uid('gift'),clockId:cid,type:'gift',date:d,
+    hebrewYear:null,hebrewMonth:null,hebrewDay:null,hebrewMonthName:null,
+    hebrewDayStr:DAY_H[dobj.getDay()===6?6:dobj.getDay()],
+    entryTime:null,exitTime:null,durationMin:0,giftMinutes:tot,notes:no});
+  await saveR();closeOv();renderHistory();renderMain();
+  await Otzaria.call('notifications.showInApp',{message:`✅ נוספו ${durLbl(tot)} מתנה`,type:'success'});
+}
+
+// ── NOTES ───────────────────────────────────────────────────────
+function openNoteRec(rid){
+  const r=S.records.find(x=>x.id===rid);if(!r)return;
+  openOv(`
+    <div class="ov-title">${I('note')}<span class="ov-title-text">הערה</span><button class="ov-close" onclick="closeOv()">${I('close')}</button></div>
+    <input type="hidden" id="nr-id" value="${rid}">
+    <div class="fg"><label class="fl">הערה</label><textarea id="nr-t" class="fta">${esc(r.notes||'')}</textarea></div>
+    <div class="divider"></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="saveNoteRec()">שמור</button><button class="btn btn-ghost" onclick="closeOv()">ביטול</button></div>`);
+}
+async function saveNoteRec(){
+  const id=document.getElementById('nr-id')?.value;
+  const t=document.getElementById('nr-t')?.value||'';
+  const i=S.records.findIndex(r=>r.id===id);if(i<0)return;
+  S.records[i]={...S.records[i],notes:t};
+  await saveR();closeOv();renderHistory();renderMain();
+}
+function openSessionNote(cid){
+  const sess=S.sessions[cid];if(!sess)return;
+  openOv(`
+    <div class="ov-title">${I('note')}<span class="ov-title-text">הערה לסשן</span><button class="ov-close" onclick="closeOv()">${I('close')}</button></div>
+    <p style="font-size:.8em;color:var(--color-on-surface-variant);margin-bottom:10px;">תישמר ברישום בעת יציאה.</p>
+    <input type="hidden" id="sn-c" value="${cid}">
+    <div class="fg"><label class="fl">הערה</label><textarea id="sn-t" class="fta">${esc(sess.pendingNote||'')}</textarea></div>
+    <div class="divider"></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="saveSessionNote()">שמור</button><button class="btn btn-ghost" onclick="closeOv()">ביטול</button></div>`);
+}
+async function saveSessionNote(){
+  const cid=document.getElementById('sn-c')?.value;
+  const t=document.getElementById('sn-t')?.value||'';
+  if(cid&&S.sessions[cid])S.sessions[cid].pendingNote=t;
+  await saveSS();closeOv();
+}
+
+// ── EXPORT CSV ──────────────────────────────────────────────────
+function exportCSV(){
+  const fc=document.getElementById('hf-clock')?.value||'';
+  const ff=document.getElementById('hf-from')?.value||'';
+  const ft=document.getElementById('hf-to')?.value||'';
+  let recs=[...S.records].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  if(fc)recs=recs.filter(r=>r.clockId===fc);
+  if(ff)recs=recs.filter(r=>r.date>=ff);
+  if(ft)recs=recs.filter(r=>r.date<=ft);
+  const hdr=['שעון','תאריך','ת׳ עברי','יום','כניסה','יציאה','משך (דק)','מתנה (דק)','סה"כ (דק)','הערה','סוג'];
+  const rows=recs.map(r=>{
+    const cl=S.clocks.find(c=>c.id===r.clockId);
+    const hd=(r.hebrewDay&&r.hebrewMonthName)?hNum(r.hebrewDay)+' '+r.hebrewMonthName+(r.hebrewYear?' '+hYear(r.hebrewYear):''):'';
+    const tot=(r.durationMin||0)+(r.giftMinutes||0);
+    return[cl?.name||r.clockId,r.date||'',hd,r.hebrewDayStr||'',r.entryTime||'',r.exitTime||'',
+      r.type==='gift'?'':String(r.durationMin||0),String(r.giftMinutes||0),String(tot),(r.notes||'').replace(/\n/g,' '),r.type==='gift'?'מתנה':'רגיל'];
+  });
+  const csv=[hdr,...rows].map(row=>row.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=`attendance_${S.today}.csv`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+// ── IMPORT CSV ──────────────────────────────────────────────────
+function importCSV(){
+  const input=document.createElement('input');
+  input.type='file';input.accept='.csv,text/csv';
+  input.onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{await parseAndImportCSV(await file.text());}
+    catch(err){console.error(err);alert('שגיאה בקריאת הקובץ');}
+  };
+  input.click();
+}
+async function parseAndImportCSV(text){
+  const raw=text.startsWith('\uFEFF')?text.slice(1):text;
+  const lines=raw.split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2){alert('קובץ ריק או לא תקין');return;}
+  function parseRow(line){
+    const res=[];let inQ=false,cur='';
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+      else if(ch===','&&!inQ){res.push(cur);cur='';}
+      else cur+=ch;
+    }
+    res.push(cur);return res;
+  }
+  const headers=parseRow(lines[0]);
+  const col=name=>headers.indexOf(name);
+  const iC=col('שעון'),iD=col('תאריך'),iDy=col('יום'),
+        iEn=col('כניסה'),iEx=col('יציאה'),iDur=col('משך (דק)'),
+        iG=col('מתנה (דק)'),iN=col('הערה'),iT=col('סוג');
+  if(iD<0){alert('עמודת "תאריך" לא נמצאה');return;}
+  let imported=0,skipped=0;
+  for(let i=1;i<lines.length;i++){
+    const cols=parseRow(lines[i]);if(cols.length<2)continue;
+    const clockName=iC>=0?(cols[iC]||''):'';
+    const date=iD>=0?(cols[iD]||''):'';
+    const dayStr=iDy>=0?(cols[iDy]||''):'';
+    const entryTime=iEn>=0?(cols[iEn]||''):'';
+    const exitTime=iEx>=0?(cols[iEx]||''):'';
+    const durMin=iDur>=0?(parseInt(cols[iDur]||'0',10)||0):0;
+    const giftMin=iG>=0?(parseInt(cols[iG]||'0',10)||0):0;
+    const notes=iN>=0?(cols[iN]||''):'';
+    const recType=iT>=0?(cols[iT]==='מתנה'?'gift':'session'):'session';
+    if(!date){skipped++;continue;}
+    let cl=S.clocks.find(c=>c.name===clockName);
+    if(!cl&&S.clocks.length>0)cl=S.clocks[0];
+    if(!cl){skipped++;continue;}
+    const dup=S.records.find(r=>r.clockId===cl.id&&r.date===date&&r.type===recType&&
+      r.entryTime===(recType==='gift'?null:entryTime||null)&&r.exitTime===(recType==='gift'?null:exitTime||null));
+    if(dup){skipped++;continue;}
+    const dobj=new Date(date+'T00:00:00');
+    S.records.push({id:uid('imp'),clockId:cl.id,type:recType,date,
+      hebrewYear:null,hebrewMonth:null,hebrewDay:null,hebrewMonthName:null,
+      hebrewDayStr:dayStr||DAY_H[dobj.getDay()===6?6:dobj.getDay()],
+      entryTime:recType==='gift'?null:(entryTime||null),
+      exitTime:recType==='gift'?null:(exitTime||null),
+      durationMin:recType==='gift'?0:durMin,giftMinutes:giftMin,notes});
+    imported++;
+  }
+  await saveR();renderHistory();renderMain();
+  await Otzaria.call('notifications.showInApp',{message:`✅ יובאו ${imported} רישומים${skipped?`, ${skipped} דולגו`:''}`,type:'success'});
+}
+
+// ── TAB SWITCH ──────────────────────────────────────────────────
+function switchTab(t){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('panel-'+t).classList.add('active');
+  if(t==='main')renderMain();
+  if(t==='history')renderHistory();
+  if(t==='settings')renderSettings();
+}
+
+// ── OVERLAY ─────────────────────────────────────────────────────
+function openOv(html){
+  document.getElementById('ov-body').innerHTML=html;
+  document.getElementById('ov-scrim').classList.add('open');
+  document.getElementById('ov-panel').classList.add('open');
+  setTimeout(()=>{const f=document.querySelector('#ov-panel input:not([type="hidden"]),#ov-panel textarea,#ov-panel select');if(f)f.focus();},230);
+}
+function closeOv(){
+  document.getElementById('ov-scrim').classList.remove('open');
+  document.getElementById('ov-panel').classList.remove('open');
+}
+
+// ── UTILS ────────────────────────────────────────────────────────
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── THEME ────────────────────────────────────────────────────────
+function applyTheme(th){
+  if(!th?.colorScheme)return;
+  const cs=th.colorScheme,r=document.documentElement;
+  r.style.setProperty('--color-primary',    cs.primary);
+  r.style.setProperty('--color-on-primary', cs.onPrimary);
+  r.style.setProperty('--color-primary-container', rgba(cs.primary,0.12));
+  r.style.setProperty('--color-on-primary-container', cs.primary);
+  r.style.setProperty('--color-secondary',  cs.secondary);
+  r.style.setProperty('--color-on-secondary',cs.onSecondary);
+  r.style.setProperty('--color-secondary-container', rgba(cs.secondary,0.12));
+  r.style.setProperty('--color-on-secondary-container', cs.secondary);
+  r.style.setProperty('--color-surface',    cs.surface);
+  r.style.setProperty('--color-surface-variant', rgba(cs.outline,0.14));
+  r.style.setProperty('--color-on-surface', cs.onSurface);
+  r.style.setProperty('--color-on-surface-variant', rgba(cs.onSurface,0.72));
+  r.style.setProperty('--color-surface-container', rgba(cs.primary,0.08));
+  r.style.setProperty('--color-surface-container-high', rgba(cs.primary,0.11));
+  r.style.setProperty('--color-surface-container-highest',cs.surfaceContainerHighest);
+  r.style.setProperty('--color-error',    cs.error);
+  r.style.setProperty('--color-error-container', rgba(cs.error,0.12));
+  r.style.setProperty('--color-on-error', cs.onError);
+  r.style.setProperty('--color-on-error-container', cs.error);
+  r.style.setProperty('--color-outline',  cs.outline);
+  r.style.setProperty('--color-outline-variant', rgba(cs.outline,0.4));
+  r.style.setProperty('--color-primary-subtle',   rgba(cs.primary,0.12));
+  r.style.setProperty('--color-secondary-subtle', rgba(cs.secondary,0.12));
+  document.body.classList.toggle('dark-mode',th.mode==='dark');
+  if(th.typography){const t=th.typography;
+    r.style.setProperty('--font-main',`'${t.fontFamily}', 'David', serif`);
+    r.style.setProperty('--font-size-base',`${t.fontSize}px`);
+    r.style.setProperty('--line-height',String(t.lineHeight));
+  }
+}
+function rgba(hex,a){if(!hex||hex.length<7)return`rgba(103,80,164,${a})`;return`rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`;}
+
+// ── BOOT ────────────────────────────────────────────────────────
+renderStaticUI();
+
+Otzaria.on('plugin.boot',async(p)=>{
+  applyTheme(p.theme);
+  await load();
+  rearmAllReminders();
+  try{const r=await Otzaria.call('calendar.getJewishDate');if(r.success&&r.data)S.heb=r.data;}catch(e){console.warn(e);}
+  renderMain();renderSettings();renderRemindersList();
+});
+Otzaria.on('theme.changed',applyTheme);
+</script>
+</body>
+</html>
